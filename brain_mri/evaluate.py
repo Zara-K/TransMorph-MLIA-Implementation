@@ -26,6 +26,43 @@ def dice_score(pred, target, label):
 
     return 2.0 * intersection / denominator
 
+def hausdorff_distance(pred, target, label):
+    # Calculate Hausdorff distance for one anatomical label
+    pts_pred = np.argwhere(pred == label)
+    pts_target = np.argwhere(target == label)
+
+    if len(pts_pred) == 0 and len(pts_target) == 0:
+        return 0.0
+    
+    if len(pts_pred) == 0 or len(pts_target) == 0:
+        return np.inf
+
+    diff = pts_pred[:, np.newaxis, :] - pts_target[np.newaxis, :, :]
+    dist_matrix = np.sqrt(np.sum(diff ** 2, axis=-1))
+
+    d_pred_to_target = np.max(np.min(dist_matrix, axis=1))
+    d_target_to_pred = np.max(np.min(dist_matrix, axis=0))
+
+    return float(max(d_pred_to_target, d_target_to_pred))
+
+def jacobian_metrics(flow):
+    # Calculate the Jacobian determinant of the deformation field
+    u = flow[0, 0]
+    v = flow[0, 1]
+
+    du_dy, du_dx = torch.gradient(u)
+    dv_dy, dv_dx = torch.gradient(v)
+
+    det_jac = (1 + du_dx) * (1 + dv_dy) - (du_dy * dv_dx)
+
+    mean_det_jac = det_jac.mean().item()
+
+    negative_percent = (
+        (det_jac < 0).float().mean().item() * 100
+    )
+
+    return det_jac, mean_det_jac, negative_percent
+
 
 def main():
     device = torch.device(
@@ -72,6 +109,11 @@ def main():
     before_scores = []
     after_scores = []
 
+    before_hausdorff_scores = []
+    after_hausdorff_scores = []
+    mean_det_jac_scores = []
+    negative_jacobian_percents = []
+
     with torch.no_grad():
         for i in range(len(images)):
             moving = torch.from_numpy(
@@ -97,6 +139,19 @@ def main():
 
             warped_image, flow = model(model_input)
 
+            # Calculate Jacobian metrics for image pair
+            det_jac, mean_det_jac, negative_percent = jacobian_metrics(flow)
+
+            # Crop out padding to match original image dimensions
+            det_jac = det_jac[14:114, 26:102]
+
+            # Recalculate metrics on the cropped region
+            mean_det_jac = det_jac.mean().item()
+            negative_percent = (det_jac < 0).float().mean().item() * 100
+
+            mean_det_jac_scores.append(mean_det_jac)
+            negative_jacobian_percents.append(negative_percent)
+
             # Apply the same predicted deformation to the moving mask.
             warped_mask = mask_transformer(moving_mask, flow)
 
@@ -113,6 +168,9 @@ def main():
             pair_before = []
             pair_after = []
 
+            pair_before_h = []
+            pair_after_h = []
+
             # Evaluate anatomical labels 1–4, excluding background.
             for label in range(1, 5):
                 before = dice_score(
@@ -122,34 +180,68 @@ def main():
                     warped_mask, fixed_mask, label
                 )
 
+                before_h = hausdorff_distance(
+                    original_mask, fixed_mask, label
+                )
+                after_h = hausdorff_distance(
+                    warped_mask, fixed_mask, label
+                )
+
                 if not np.isnan(before) and not np.isnan(after):
                     pair_before.append(before)
                     pair_after.append(after)
 
+                if not np.isnan(before_h) and not np.isnan(after_h):
+                    pair_before_h.append(before_h)
+                    pair_after_h.append(after_h)
+
             before_scores.append(np.mean(pair_before))
             after_scores.append(np.mean(pair_after))
 
+            before_hausdorff_scores.append(np.mean(pair_before_h))
+            after_hausdorff_scores.append(np.mean(pair_after_h))
+
             print(
                 f"Pair {i+1:02d}: "
-                f"Before={before_scores[-1]:.4f}, "
-                f"After={after_scores[-1]:.4f}"
+                f"Before Dice Scores={before_scores[-1]:.4f}, "
+                f"After Dice Scores={after_scores[-1]:.4f}, "
+                f"Before Hausdorff Distances={before_hausdorff_scores[-1]:.4f}, "
+                f"After Hausdorff Distances={after_hausdorff_scores[-1]:.4f}"
             )
 
     before_scores = np.array(before_scores)
     after_scores = np.array(after_scores)
 
+    before_hausdorff_scores = np.array(before_hausdorff_scores)
+    after_hausdorff_scores = np.array(after_hausdorff_scores)
+
+    mean_det_jac_scores = np.array(mean_det_jac_scores)
+    negative_jacobian_percents = np.array(negative_jacobian_percents)
+
     print("\n FINAL RESULTS ")
     print(f"Number of test pairs: {len(images)}")
     print(f"Mean Dice before: {np.mean(before_scores):.4f}")
     print(f"Mean Dice after:  {np.mean(after_scores):.4f}")
+    print(f"Mean Hausdorff before: {np.mean(before_hausdorff_scores):.4f}")
+    print(f"Mean Hausdorff after: {np.mean(after_hausdorff_scores):.4f}")
     print(
-        f"Mean improvement: "
+        f"Mean improvement (Dice): "
         f"{np.mean(after_scores - before_scores):+.4f}"
     )
     print(
-        f"Pairs improved: "
+        f"Pairs improved (Dice): "
         f"{np.sum(after_scores > before_scores)}/{len(images)}"
     )
+    print(
+        f"Mean improvement (Hausdorff): "
+        f"{np.mean(before_hausdorff_scores - after_hausdorff_scores):+.4f}"
+    )
+    print(
+        f"Pairs improved (Hausdorff): "
+        f"{np.sum(after_hausdorff_scores < before_hausdorff_scores)}/{len(images)}"
+    )
+    print(f"Mean DetJac: {np.mean(mean_det_jac_scores):.4f}")
+    print(f"Mean negative Jacobian: {np.mean(negative_jacobian_percents):.2f}%")
 
 
 if __name__ == "__main__":
