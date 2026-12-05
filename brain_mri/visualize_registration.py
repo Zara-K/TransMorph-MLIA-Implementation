@@ -45,7 +45,24 @@ config = get_2DTransMorph_config()
 config.img_size = (128, 128)
 
 model = TransMorph(config).to(device)
+
+checkpoint_path = (
+    PROJECT_ROOT
+    / "brain_mri"
+    / "checkpoints"
+    / "transmorph_epoch_2.pth"
+)
+
+checkpoint = torch.load(
+    checkpoint_path,
+    map_location=device,
+    weights_only=True
+)
+
+model.load_state_dict(checkpoint["model_state_dict"])
 model.eval()
+
+print("Loaded trained checkpoint:", checkpoint_path.name)
 
 # Run registration.
 with torch.no_grad():
@@ -65,7 +82,7 @@ axes[1].imshow(fixed_original, cmap="gray", vmin=0, vmax=1)
 axes[1].set_title("Fixed MRI")
 
 axes[2].imshow(warped_image, cmap="gray", vmin=0, vmax=1)
-axes[2].set_title("Warped MRI (Untrained)")
+axes[2].set_title("Warped MRI (Trained)")
 
 flow_magnitude = np.sqrt(flow_np[0]**2 + flow_np[1]**2)
 im = axes[3].imshow(flow_magnitude, cmap="magma")
