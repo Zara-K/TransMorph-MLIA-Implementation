@@ -45,23 +45,29 @@ def hausdorff_distance(pred, target, label):
 
     return float(max(d_pred_to_target, d_target_to_pred))
 
+
 def jacobian_metrics(flow):
-    # Calculate the Jacobian determinant of the deformation field
+    # channel 0 = vertical (row) displacement
+    # channel 1 = horizontal (column) displacement
+
     u = flow[0, 0]
     v = flow[0, 1]
 
     du_dy, du_dx = torch.gradient(u)
     dv_dy, dv_dx = torch.gradient(v)
 
-    det_jac = (1 + du_dx) * (1 + dv_dy) - (du_dy * dv_dx)
+    det_jac = (
+        (1 + du_dy) * (1 + dv_dx)
+        - du_dx * dv_dy
+    )
 
     mean_det_jac = det_jac.mean().item()
-
     negative_percent = (
-        (det_jac < 0).float().mean().item() * 100
+        (det_jac <= 0).float().mean().item() * 100
     )
 
     return det_jac, mean_det_jac, negative_percent
+
 
 
 def main():
@@ -187,7 +193,7 @@ def main():
                     warped_mask, fixed_mask, label
                 )
 
-                if not np.isnan(before) and not np.isnan(after):
+                if np.isfinite(before_h) and np.isfinite(after_h):
                     pair_before.append(before)
                     pair_after.append(after)
 
