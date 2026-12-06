@@ -1,0 +1,1 @@
+#put mnist dataset.py code in here - can model after dataset.py in brain_mri 
