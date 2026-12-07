@@ -1,3 +1,5 @@
+import argparse
+import csv
 import sys
 from pathlib import Path
 
@@ -33,7 +35,7 @@ def hausdorff_distance(pred, target, label):
 
     if len(pts_pred) == 0 and len(pts_target) == 0:
         return 0.0
-    
+
     if len(pts_pred) == 0 or len(pts_target) == 0:
         return np.inf
 
@@ -71,9 +73,24 @@ def jacobian_metrics(flow):
 
 
 def main():
-    device = torch.device(
-        "mps" if torch.backends.mps.is_available() else "cpu"
+    # Choose which trained run to evaluate, e.g.
+    # python brain_mri/evaluate.py --run_name lambda0.01 --epoch 10
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--run_name", default="baseline")
+    parser.add_argument("--epoch", type=int, default=2)
+    parser.add_argument(
+        "--checkpoint", default=None,
+        help="Optional full path to a checkpoint (overrides run_name/epoch)"
     )
+    args = parser.parse_args()
+
+    # Use the GPU on Rivanna, MPS on a Mac, otherwise CPU.
+    if torch.cuda.is_available():
+        device = torch.device("cuda")
+    elif torch.backends.mps.is_available():
+        device = torch.device("mps")
+    else:
+        device = torch.device("cpu")
     print("Using device:", device)
 
     data_dir = PROJECT_ROOT / "datasets" / "brain_mri"
@@ -90,22 +107,28 @@ def main():
 
     model = TransMorph(config).to(device)
 
-    checkpoint_path = (
-        PROJECT_ROOT
-        / "brain_mri"
-        / "checkpoints"
-        / "transmorph_epoch_2.pth"
-    )
+    if args.checkpoint is not None:
+        checkpoint_path = Path(args.checkpoint)
+    else:
+        checkpoint_path = (
+            PROJECT_ROOT
+            / "brain_mri"
+            / "checkpoints"
+            / args.run_name
+            / f"transmorph_epoch_{args.epoch}.pth"
+        )
 
     checkpoint = torch.load(
         checkpoint_path,
         map_location=device,
-        weights_only=True
+        weights_only=False
     )
     model.load_state_dict(checkpoint["model_state_dict"])
     model.eval()
 
-    print("Loaded:", checkpoint_path.name)
+    print("Loaded:", checkpoint_path)
+    if "settings" in checkpoint:
+        print("Run settings:", checkpoint["settings"])
 
     # Nearest-neighbor interpolation preserves segmentation labels.
     mask_transformer = SpatialTransformer(
@@ -177,7 +200,7 @@ def main():
             pair_before_h = []
             pair_after_h = []
 
-            # Evaluate anatomical labels 1–4, excluding background.
+            # Evaluate anatomical labels 1-4, excluding background.
             for label in range(1, 5):
                 before = dice_score(
                     original_mask, fixed_mask, label
@@ -227,9 +250,9 @@ def main():
     print("\n FINAL RESULTS ")
     print(f"Number of test pairs: {len(images)}")
     print(f"Mean Dice before: {np.mean(before_scores):.4f}")
-    print(f"Mean Dice after:  {np.mean(after_scores):.4f}")
+    print(f"Mean Dice after:  {np.mean(after_scores):.4f} (std {np.std(after_scores):.4f})")
     print(f"Mean Hausdorff before: {np.mean(before_hausdorff_scores):.4f}")
-    print(f"Mean Hausdorff after: {np.mean(after_hausdorff_scores):.4f}")
+    print(f"Mean Hausdorff after: {np.mean(after_hausdorff_scores):.4f} (std {np.std(after_hausdorff_scores):.4f})")
     print(
         f"Mean improvement (Dice): "
         f"{np.mean(after_scores - before_scores):+.4f}"
@@ -248,6 +271,34 @@ def main():
     )
     print(f"Mean DetJac: {np.mean(mean_det_jac_scores):.4f}")
     print(f"Mean negative Jacobian: {np.mean(negative_jacobian_percents):.2f}%")
+
+    # Add one row per evaluated run to a shared results table.
+    results_file = PROJECT_ROOT / "brain_mri" / "results.csv"
+    write_header = not results_file.exists()
+    settings = checkpoint.get("settings", {})
+
+    with open(results_file, "a", newline="") as f:
+        writer = csv.writer(f)
+        if write_header:
+            writer.writerow([
+                "run_name", "epoch", "loss", "lr", "smooth",
+                "dice_before", "dice_after", "dice_after_std",
+                "hd_before", "hd_after", "hd_after_std",
+                "mean_detjac", "neg_jacobian_pct",
+            ])
+        writer.writerow([
+            args.run_name, checkpoint.get("epoch", args.epoch),
+            settings.get("loss", "mse"), settings.get("lr", 1e-4),
+            settings.get("smooth", 0.1),
+            f"{np.mean(before_scores):.4f}", f"{np.mean(after_scores):.4f}",
+            f"{np.std(after_scores):.4f}",
+            f"{np.mean(before_hausdorff_scores):.4f}",
+            f"{np.mean(after_hausdorff_scores):.4f}",
+            f"{np.std(after_hausdorff_scores):.4f}",
+            f"{np.mean(mean_det_jac_scores):.4f}",
+            f"{np.mean(negative_jacobian_percents):.2f}",
+        ])
+    print("Saved results to", results_file)
 
 
 if __name__ == "__main__":

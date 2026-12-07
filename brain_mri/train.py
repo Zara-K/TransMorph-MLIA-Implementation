@@ -1,4 +1,6 @@
+import argparse
 import sys
+import time
 from pathlib import Path
 
 import torch
@@ -16,16 +18,32 @@ from models.TransMorph import TransMorph
 from models.configs_TransMorph import get_2DTransMorph_config
 import losses
 
+
 def main():
-    device = torch.device(
-        "mps" if torch.backends.mps.is_available() else "cpu"
-    )
+    # Settings can be changed from the command line, e.g.
+    # python brain_mri/train.py --epochs 10 --smooth 0.01 --run_name lambda0.01
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--epochs", type=int, default=2)
+    parser.add_argument("--lr", type=float, default=1e-4)
+    parser.add_argument("--smooth", type=float, default=0.1)
+    parser.add_argument("--loss", default="mse", choices=["mse", "ncc", "ssim"])
+    parser.add_argument("--run_name", default="baseline")
+    args = parser.parse_args()
+
+    # Use the GPU on Rivanna, MPS on a Mac, otherwise CPU.
+    if torch.cuda.is_available():
+        device = torch.device("cuda")
+    elif torch.backends.mps.is_available():
+        device = torch.device("mps")
+    else:
+        device = torch.device("cpu")
     print("Using device:", device)
+    print("Run settings:", vars(args))
 
     batch_size = 4
-    epochs = 2
-    learning_rate = 1e-4
-    smoothness_weight = 0.1
+    epochs = args.epochs
+    learning_rate = args.lr
+    smoothness_weight = args.smooth
 
     data_path = (
         PROJECT_ROOT
@@ -48,8 +66,20 @@ def main():
         lr=learning_rate
     )
 
-    similarity_loss = nn.MSELoss()
+    if args.loss == "ncc":
+        similarity_loss = losses.NCC_vxm()
+    elif args.loss == "ssim":
+        similarity_loss = losses.SSIM_loss(if_MS=False)
+    else:
+        similarity_loss = nn.MSELoss()
+
     smoothness_loss = losses.Grad("l2")
+
+    # Each run saves to its own folder so runs don't overwrite each other.
+    checkpoint_dir = PROJECT_ROOT / "brain_mri" / "checkpoints" / args.run_name
+    checkpoint_dir.mkdir(parents=True, exist_ok=True)
+
+    start_time = time.time()
 
     for epoch in range(epochs):
         model.train()
@@ -105,14 +135,14 @@ def main():
 
         avg_val_loss = total_val_loss / len(val_loader)
 
+        elapsed_min = (time.time() - start_time) / 60
+
         print(
             f"Epoch {epoch+1}/{epochs} complete | "
             f"Train loss: {avg_train_loss:.6f} | "
-            f"Val loss: {avg_val_loss:.6f}"
+            f"Val loss: {avg_val_loss:.6f} | "
+            f"Elapsed: {elapsed_min:.1f} min"
         )
-
-        checkpoint_dir = PROJECT_ROOT / "brain_mri" / "checkpoints"
-        checkpoint_dir.mkdir(parents=True, exist_ok=True)
 
         torch.save(
             {
@@ -121,11 +151,13 @@ def main():
                 "optimizer_state_dict": optimizer.state_dict(),
                 "train_loss": avg_train_loss,
                 "val_loss": avg_val_loss,
+                "settings": vars(args),
             },
             checkpoint_dir / f"transmorph_epoch_{epoch+1}.pth"
         )
 
-    print("Training completed successfully!")
+    total_min = (time.time() - start_time) / 60
+    print(f"Training completed successfully! Total time: {total_min:.1f} min")
 
 
 if __name__ == "__main__":
