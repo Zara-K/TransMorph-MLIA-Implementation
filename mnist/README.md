@@ -24,33 +24,53 @@ Standard TransMorph2D trained for unsupervised registration on MNIST digits, the
 From the repository root:
 
 ```bash
-python mnist/dataset.py    # check the data loads
-python mnist/train.py      # saves mnist/checkpoints/transmorph_epoch_{1,2}.pth
-python mnist/evaluate.py   # tests epoch 2 on Quick Draw
+python mnist/dataset.py                  # check the data loads
+python mnist/train.py                    # saves mnist/checkpoints/transmorph_epoch_{1,2}.pth
+python mnist/evaluate.py                 # evaluates MNIST validation and Quick Draw test
+python mnist/visualize_registration.py   # generates 4 visualizations per dataset
 ```
 
 ## Results
 Trained on CPU (about 3 minutes). Training loss went from 0.0574 to 0.0495 and validation loss from 0.0483 to 0.0396 over 2 epochs.
 
-Tested on 100 Quick Draw pairs:
+Evaluated the MNIST-trained model on 38 MNIST validation pairs and 100 unseen Quick Draw pairs:
 
-| Metric | Before | After |
-|--------|--------|-------|
-| Mean MSE | 0.084937 | 0.067125 |
-| Mean Dice | 0.3514 | 0.4313 |
-| Mean Hausdorff (px) | 13.6153 | 13.5229 |
+| Metric | MNIST Before | MNIST After | Quick Draw Before | Quick Draw After |
+|--------|--------------|-------------|-------------------|------------------|
+| Mean MSE | 0.054482 | 0.038336 | 0.084937 | 0.065908 |
+| Mean Dice | 0.559821 | 0.670459 | 0.351361 | 0.434555 |
+| Mean Hausdorff (px) | 12.389948 | 12.178932 | 13.615318 | 13.717785 |
 
-- MSE reduction: 21.0% (100/100 pairs improved)
-- Dice improvement: +0.0799 (100/100 improved)
-- Hausdorff: essentially unchanged (49/100 improved)
-- Mean Jacobian determinant: 1.0011
-- Non-positive Jacobian: 0.00%
+| Transformation metric | MNIST | Quick Draw |
+|-----------------------|-------|------------|
+| Mean Jacobian determinant | 1.0001 | 1.0007 |
+| Non-positive Jacobian | 0.14% | 0.07% |
+
+- **MNIST:** MSE reduction of 29.6% and Dice improvement of +0.1106 (38/38 pairs improved for both).
+- **Quick Draw:** MSE reduction of 22.4% and Dice improvement of +0.0832 (100/100 pairs improved for both).
+- **Hausdorff:** Slight improvement on MNIST (21/38 improved), but slight deterioration on Quick Draw (36/100 improved).
+- **Generalization:** The model improves registration on unseen Quick Draw images, although performance is lower than on MNIST.
+
+## Visualization
+Four representative examples were generated for each dataset using the MNIST-trained model.
+
+Each figure shows:
+- Moving, fixed, and registered images
+- Predicted deformation magnitude and displacement arrows
+- Original moving mask, fixed mask, and deformed moving mask
+- Determinant-of-Jacobian (DetJac) map
+
+Figures are saved in `mnist/visualizations/` as `mnist_example_*.png` and `quickdraw_example_*.png`.
 
 ## Files
 - `dataset.py` — synthetic affine pairs for MNIST (train/val) and Quick Draw (test)
 - `train.py` — model training and checkpointing
-- `evaluate.py` — MSE, Dice, Hausdorff and Jacobian evaluation on Quick Draw
+- `evaluate.py` — MSE, Dice, Hausdorff and Jacobian evaluation on both datasets
+- `visualize_registration.py` — registration, deformation, mask and Jacobian visualizations
+- `visualizations/` — four representative figures per dataset
 
 ## Notes
 - Dice and Hausdorff use binary foreground masks (pixels > 0.5), not anatomical labels.
-- Results are a preliminary 2-epoch baseline.
+- MNIST results use the validation split; Quick Draw results use an unseen-domain test set.
+- Results represent a 2-epoch baseline.
+- The model demonstrates partial cross-domain generalization, with lower Dice and slightly worse Hausdorff distance on Quick Draw.
