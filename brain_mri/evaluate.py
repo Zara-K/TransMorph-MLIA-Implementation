@@ -223,7 +223,7 @@ def main():
                     pair_before.append(before)
                     pair_after.append(after)
 
-                if not np.isnan(before_h) and not np.isnan(after_h):
+                if np.isfinite(before_h) and np.isfinite(after_h):
                     pair_before_h.append(before_h)
                     pair_after_h.append(after_h)
 
