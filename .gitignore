@@ -3,6 +3,5 @@
 __pycache__/
 .DS_Store
 brain_mri/checkpoints/
-quickdraw/checkpoints/
 mnist/checkpoints/
 brain_mri/visualization_data
