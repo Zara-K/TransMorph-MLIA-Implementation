@@ -5,3 +5,4 @@ __pycache__/
 brain_mri/checkpoints/
 quickdraw/checkpoints/
 mnist/checkpoints/
+brain_mri/visualization_data
