@@ -102,6 +102,9 @@ def main():
         data_dir / "brain_test_label_for_registration.npy"
     )
 
+    visualization_dir = PROJECT_ROOT / "brain_mri" / "visualization_data"
+    visualization_dir.mkdir(parents=True, exist_ok=True)
+
     config = get_2DTransMorph_config()
     config.img_size = (128, 128)
 
@@ -229,6 +232,14 @@ def main():
 
             before_hausdorff_scores.append(np.mean(pair_before_h))
             after_hausdorff_scores.append(np.mean(pair_after_h))
+
+            np.savez_compressed(
+                visualization_dir / f"registration_{i:02d}.npz",
+                jacobian=det_jac.cpu().numpy(),
+                moving_mask=original_mask,
+                fixed_mask=fixed_mask,
+                warped_mask=warped_mask
+            )
 
             print(
                 f"Pair {i+1:02d}: "
