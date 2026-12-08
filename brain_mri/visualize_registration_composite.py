@@ -105,10 +105,7 @@ for pair_index in range(num_pairs):
         "warped_mask": warped_mask
     })
 
-
-# ==========================================
 # FIGURE 1: MRI REGISTRATION RESULTS
-# ==========================================
 
 fig, axes = plt.subplots(
     num_pairs, 4,
@@ -151,11 +148,7 @@ fig.colorbar(
 
 plt.show()
 
-
-
-# ==========================================
 # FIGURE 2: DEFORMATION FIELDS
-# ==========================================
 
 fig, axes = plt.subplots(
     num_pairs, 2,
@@ -228,11 +221,7 @@ fig.suptitle(
 
 plt.show()
 
-
-
-# ==========================================
 # FIGURE 3: JACOBIAN DETERMINANTS
-# ==========================================
 
 fig, axes = plt.subplots(
     2, 2,
@@ -275,10 +264,7 @@ fig.colorbar(
 
 plt.show()
 
-
-# ==========================================
 # FIGURE 4: SEGMENTATION MASKS
-# ==========================================
 
 fig, axes = plt.subplots(
     num_pairs, 3,
