@@ -105,7 +105,7 @@ for pair_index in range(num_pairs):
         "warped_mask": warped_mask
     })
 
-# FIGURE 1: MRI REGISTRATION RESULTS
+# Figure 1: MRI Registration Results
 
 fig, axes = plt.subplots(
     num_pairs, 4,
@@ -148,7 +148,7 @@ fig.colorbar(
 
 plt.show()
 
-# FIGURE 2: DEFORMATION FIELDS
+# Figure 2: Displacement Fields
 
 fig, axes = plt.subplots(
     num_pairs, 2,
@@ -163,7 +163,7 @@ for i, r in enumerate(results):
 
     y, x = np.mgrid[0:height, 0:width]
 
-    # Standalone deformation field
+    # Standalone displacement field
     axes[i, 0].quiver(
         x, y,
         flow[1],
@@ -176,7 +176,7 @@ for i, r in enumerate(results):
     )
 
     axes[i, 0].set_title(
-        f"Pair {i+1}: Deformation Field",
+        f"Pair {i+1}: Displacement Field",
         fontsize=11,
         pad=10
     )
@@ -185,7 +185,7 @@ for i, r in enumerate(results):
     axes[i, 0].set_aspect("equal")
     axes[i, 0].axis("off")
 
-    # Deformation field overlaid on fixed MRI
+    # Displacement field overlaid on fixed MRI
     axes[i, 1].imshow(
         r["fixed"],
         cmap="gray",
@@ -214,14 +214,58 @@ for i, r in enumerate(results):
     axes[i, 1].axis("off")
 
 fig.suptitle(
-    "Predicted Deformation Fields",
+    "Predicted Displacement Fields",
     fontsize=16,
     fontweight="bold"
 )
 
 plt.show()
 
-# FIGURE 3: JACOBIAN DETERMINANTS
+
+# Figure 3: Deformation Fields  phi(x) = x + u(x)
+
+fig, axes = plt.subplots(
+    num_pairs, 2,
+    figsize=(10, 4 * num_pairs),
+    squeeze=False,
+    layout="constrained"
+)
+
+step = 4  # grid spacing in pixels
+
+for i, r in enumerate(results):
+    flow = r["flow"]                     # displacement u, pixel units
+    H, W = flow.shape[1:]
+
+    y, x = np.mgrid[0:H, 0:W].astype(float)
+    phi_y = y + flow[0]                  # deformation = identity + displacement
+    phi_x = x + flow[1]
+
+    for col in range(2):
+        ax = axes[i, col]
+
+        if col == 1:
+            ax.imshow(r["moving"], cmap="gray", vmin=0, vmax=1)
+
+        # horizontal grid lines
+        for row in range(0, H, step):
+            ax.plot(phi_x[row, :], phi_y[row, :], color="red", lw=0.6)
+        # vertical grid lines
+        for c in range(0, W, step):
+            ax.plot(phi_x[:, c], phi_y[:, c], color="red", lw=0.6)
+
+        ax.set_xlim(0, W)
+        ax.set_ylim(H, 0)
+        ax.set_aspect("equal")
+        ax.axis("off")
+
+    axes[i, 0].set_title(f"Pair {i+1}: Deformation Field", fontsize=11, pad=10)
+    axes[i, 1].set_title(f"Pair {i+1}: Deformation on Moving MRI", fontsize=11, pad=10)
+
+fig.suptitle("Predicted Deformation Fields", fontsize=16, fontweight="bold")
+plt.show()
+
+# Figure 4: Jacobian Determinant Map
 
 fig, axes = plt.subplots(
     2, 2,
@@ -264,7 +308,7 @@ fig.colorbar(
 
 plt.show()
 
-# FIGURE 4: SEGMENTATION MASKS
+# Figure 5: Segmentation Masks
 
 fig, axes = plt.subplots(
     num_pairs, 3,

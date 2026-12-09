@@ -89,7 +89,7 @@ with torch.no_grad():
 warped_image = warped[0, 0, 14:114, 26:102].cpu().numpy()
 flow_np = flow[0, :, 14:114, 26:102].cpu().numpy()
 
-# Visualize the results.
+# Figure 1: MRI Registration Results
 fig, axes = plt.subplots(1, 4, figsize=(16, 4))
 
 axes[0].imshow(moving_original, cmap="gray", vmin=0, vmax=1)
@@ -112,7 +112,7 @@ for ax in axes:
 plt.tight_layout()
 plt.show()
 
-# Predicted deformation field (displacement vectors)
+# Figure 2: Predicted displacement field
 
 height, width = flow_np.shape[1:]
 
@@ -121,7 +121,7 @@ y, x = np.mgrid[0:height, 0:width]
 
 fig, axes = plt.subplots(1, 2, figsize=(14, 6))
 
-# Deformation field alone
+# Displacement field alone
 axes[0].quiver(
     x, y,
     flow_np[1],
@@ -132,13 +132,13 @@ axes[0].quiver(
     scale=1
 )
 
-axes[0].set_title("Predicted Deformation Field")
+axes[0].set_title("Predicted Displacement Field")
 axes[0].set_xlim(0, width)
 axes[0].set_ylim(height, 0)
 axes[0].set_aspect("equal")
 axes[0].axis("off")
 
-# Deformation field overlaid on fixed MRI
+# Displacement field overlaid on fixed MRI
 axes[1].imshow(fixed_original, cmap="gray", origin="upper")
 
 axes[1].quiver(
@@ -151,7 +151,7 @@ axes[1].quiver(
     scale=1
 )
 
-axes[1].set_title("Deformation Field Overlaid on Fixed MRI")
+axes[1].set_title("Displacement Field Overlaid on Fixed MRI")
 axes[1].set_xlim(0, width)
 axes[1].set_ylim(height, 0)
 axes[1].set_aspect("equal")
@@ -160,11 +160,50 @@ axes[1].axis("off")
 plt.tight_layout()
 plt.show()
 
-# Determinant-of-Jacobian map
+# Figure 3: Predicted deformation field: phi(x) = x + u(x)
+
+height, width = flow_np.shape[1:]
+
+# Regular grid (identity transform), then add displacement
+y, x = np.mgrid[0:height, 0:width].astype(float)
+phi_y = y + flow_np[0]
+phi_x = x + flow_np[1]
+
+step = 4  # grid line spacing in pixels
+
+fig, axes = plt.subplots(1, 2, figsize=(14, 6))
+
+# Deformation field alone
+for row in range(0, height, step):
+    axes[0].plot(phi_x[row, :], phi_y[row, :], color="red", lw=0.6)
+for col in range(0, width, step):
+    axes[0].plot(phi_x[:, col], phi_y[:, col], color="red", lw=0.6)
+
+axes[0].set_title("Predicted Deformation Field")
+
+# Deformation field overlaid on moving MRI
+axes[1].imshow(moving_original, cmap="gray", vmin=0, vmax=1)
+for row in range(0, height, step):
+    axes[1].plot(phi_x[row, :], phi_y[row, :], color="red", lw=0.6)
+for col in range(0, width, step):
+    axes[1].plot(phi_x[:, col], phi_y[:, col], color="red", lw=0.6)
+
+axes[1].set_title("Deformation Field Overlaid on Moving MRI")
+
+for ax in axes:
+    ax.set_xlim(0, width)
+    ax.set_ylim(height, 0)
+    ax.set_aspect("equal")
+    ax.axis("off")
+
+plt.tight_layout()
+plt.show()
+
+# Figure 4: Determinant-of-Jacobian map
 fig, ax = plt.subplots(figsize=(6, 5))
 
 im = ax.imshow(jacobian, cmap="coolwarm")
-ax.set_title("Determinant of Jacobian")
+ax.set_title("Determinant of Jacobian Map")
 ax.axis("off")
 
 fig.colorbar(im, ax=ax, fraction=0.046, label="Determinant")
@@ -172,7 +211,7 @@ fig.colorbar(im, ax=ax, fraction=0.046, label="Determinant")
 plt.tight_layout()
 plt.show()
 
-# Original and deformed segmentation masks
+# Figure 5: Original and deformed segmentation masks
 fig, axes = plt.subplots(1, 3, figsize=(12, 4))
 
 axes[0].imshow(moving_mask, cmap="tab10", vmin=0, vmax=4)
