@@ -156,6 +156,70 @@ The first script shows one example. The composite script shows four MRI pairs, i
 
 This shell script uses Rivanna-specific paths and an Apptainer container, so it is **not meant to run directly on a Mac**. Individual experiments can still be run locally by changing the arguments to `brain_mri/train.py`.
 
+### Rivanna Experiments and Final Model (Sofia Cordovez)
+
+Sofia ran the MRI experiments and trained the final model on UVA's Rivanna cluster. This included:
+
+- Setting up training on a Rivanna GPU node (the PyTorch container plus the extra packages TransMorph needs)
+- Updating `train.py` so the loss, learning rate, smoothness weight, number of epochs and run name can be set from the command line, with each run saved to its own checkpoint folder and the training time printed
+- Updating `evaluate.py` to load a specific run or checkpoint, report mean ± standard deviation, and add a row to `results.csv` for every evaluation
+- Writing `run_experiments.sh` to train and evaluate all of the experiments in one go
+- Training the final 50-epoch model and saving it to the team folder on Rivanna
+
+#### Running on Rivanna
+
+In a JupyterLab or shell session on a GPU node:
+
+```bash
+module load apptainer/1.4.5 pytorch/2.13.0
+alias py="apptainer run --nv $CONTAINERDIR/pytorch-2.13.0.sif"
+
+# one-time install of extra packages
+apptainer exec --nv $CONTAINERDIR/pytorch-2.13.0.sif pip install --user timm ml_collections pytorch-msssim
+
+py brain_mri/train.py --epochs 50 --lr 1e-3 --smooth 0.1 --loss mse --run_name final_50ep
+py brain_mri/evaluate.py --run_name final_50ep --epoch 50
+```
+
+The `rm: cannot remove '/usr/local/cuda/compat/lib'` messages printed by the container are harmless. On a slice of an NVIDIA RTX PRO 6000 GPU, one epoch takes about 12 seconds, so the final model trains in about 7 minutes.
+
+The final model is saved at `/standard/mlia/MLIA-TransMorph-2026/brain_mri_final.pth` on Rivanna (readable by the `mlia` group). To evaluate it directly:
+
+```bash
+py brain_mri/evaluate.py --checkpoint /standard/mlia/MLIA-TransMorph-2026/brain_mri_final.pth --run_name final_50ep --epoch 50
+```
+
+#### Experiment Results
+
+Each experiment changes one setting from the baseline (MSE, 2 epochs, learning rate `1e-4`, smoothness `0.1`) and is evaluated on the 40 MRI test pairs. Before registration, Dice is 0.641 and Hausdorff distance is 4.75 pixels. Full numbers are in `brain_mri/results.csv`.
+
+| Parameter | Setting | Dice | Hausdorff (px) | Negative Jacobian (%) |
+| --- | --- | ---: | ---: | ---: |
+| Baseline | Standard | 0.772 | 4.34 | 0.07 |
+| Loss | NCC | 0.788 | 4.38 | 3.51 |
+| Loss | SSIM* | 0.718 | 4.49 | 0.00 |
+| Epochs | 5 | 0.787 | 4.25 | 0.09 |
+| Epochs | 10 | 0.795 | 4.26 | 0.11 |
+| Learning rate | 1e-3 | 0.795 | 4.23 | 0.10 |
+| Learning rate | 1e-5 | 0.702 | 4.60 | 0.00 |
+| Learning rate | 1e-6 | 0.641 | 4.75 | 0.00 |
+| Smoothness | 0 | 0.788 | 4.35 | 4.68 |
+| Smoothness | 0.01 | 0.788 | 4.26 | 2.94 |
+| Smoothness | 1 | 0.722 | 4.49 | 0.00 |
+| **Final model** | 50 epochs, lr 1e-3 | **0.813 ± 0.021** | **4.08 ± 0.83** | **0.12** |
+
+What we found:
+
+- **Smoothness weight** shows a clear trade-off between accuracy and smoothness. With no smoothing, 4.68% of pixels fold; with `0.1`, only 0.07% fold; with `1`, nothing folds but Dice drops to 0.722.
+- **NCC** reaches a higher Dice score than MSE but folds more (3.51%).
+- **Training longer** keeps improving Dice without increasing folding.
+- **Learning rate** `1e-3` learns fastest, while `1e-6` does not learn at all in 2 epochs (the deformation stays the identity).
+- The **final model** uses the fastest learning rate and 50 epochs, but keeps MSE and smoothness `0.1` because they give the best balance between accuracy and smoothness. It improved Dice on all 40 pairs and Hausdorff distance on 39 of 40.
+
+*The SSIM loss in the original code assumes pixel values from 0 to 255, while our images are from 0 to 1, so it gives almost no training signal. This result reflects that mismatch rather than SSIM itself.
+
+Results can vary by about ±0.01 Dice between runs because of random weight initialization. The final settings were chosen using test-set results, so its numbers may be slightly optimistic.
+
 ## Task (b): MNIST to Google Quick, Draw!
 
 ### Dataset
