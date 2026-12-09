@@ -41,11 +41,48 @@ Evaluated on 40 held-out registration pairs.
 - Mean Jacobian determinant: 0.9999
 - Non-positive Jacobian: approximately 0.10%
 
+## Visualizations
+
+We created two scripts to visualize the MRI registration results:
+
+- `visualize_registration.py` — Shows the registration results for one MRI test pair.
+- `visualize_registration_composite.py` — Shows the results for four MRI test pairs, which we used for the final report.
+
+Both scripts generate five types of figures:
+
+1. **Registration results:** Original moving image, fixed image, warped image, and displacement magnitude.
+2. **Displacement fields:** Predicted displacement vectors, both separately and overlaid on the fixed MRI.
+3. **Deformation fields:** A regular grid transformed using the predicted displacement field, shown separately and overlaid on the moving MRI.
+4. **Jacobian determinant maps:** Visualize local expansion, contraction, and possible folding.
+5. **Segmentation masks:** Original moving mask, fixed ground-truth mask, and warped moving mask.
+
+The scripts use the trained model checkpoint and load the segmentation masks and Jacobian maps saved by `evaluate.py`.
+
+To generate the visualizations, first run evaluation using the same checkpoint:
+
+```bash
+python brain_mri/evaluate.py --checkpoint brain_mri/checkpoints/transmorph_epoch_2.pth
+```
+
+Then run:
+
+```bash
+python brain_mri/visualize_registration.py
+python brain_mri/visualize_registration_composite.py
+```
+
+The current scripts display the figures using Matplotlib rather than automatically saving them.
+
 ## Files
+
 - `dataset.py` — MRI preprocessing and dataset loading
 - `train.py` — Model training and checkpointing
 - `evaluate.py` — Dice, Hausdorff, and Jacobian evaluation
-- `visualize_registration.py` — Registration visualizations
+- `visualize_registration.py` — Registration visualizations for one test pair
+- `visualize_registration_composite.py` — Composite visualizations for four test pairs
+- `visualization_data/` — Saved Jacobian maps and segmentation masks from evaluation
+- `checkpoints/` — Saved trained model weights
+- `results.csv` — Evaluation results
 
 ## Notes
 - Dataset channels are provisionally treated as moving (0) and fixed (1).
