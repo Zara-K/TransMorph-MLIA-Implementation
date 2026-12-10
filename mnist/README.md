@@ -31,24 +31,24 @@ python mnist/visualize_registration.py   # generates 4 visualizations per datase
 ```
 
 ## Results
-Trained on CPU (about 3 minutes). Training loss went from 0.0574 to 0.0495 and validation loss from 0.0483 to 0.0396 over 2 epochs.
+Results below are from the current checkpoint, `mnist/checkpoints/transmorph_epoch_2.pth` (2 epochs, trained on CPU).
 
 Evaluated the MNIST-trained model on 38 MNIST validation pairs and 100 unseen Quick Draw pairs:
 
 | Metric | MNIST Before | MNIST After | Quick Draw Before | Quick Draw After |
 |--------|--------------|-------------|-------------------|------------------|
-| Mean MSE | 0.054482 | 0.038336 | 0.084937 | 0.065908 |
-| Mean Dice | 0.559821 | 0.670459 | 0.351361 | 0.434555 |
-| Mean Hausdorff (px) | 12.389948 | 12.178932 | 13.615318 | 13.717785 |
+| Mean MSE | 0.054482 | 0.040270 | 0.084937 | 0.067547 |
+| Mean Dice | 0.559821 | 0.660597 | 0.351361 | 0.431618 |
+| Mean Hausdorff (px) | 12.389948 | 11.968919 | 13.615318 | 13.491880 |
 
 | Transformation metric | MNIST | Quick Draw |
 |-----------------------|-------|------------|
-| Mean Jacobian determinant | 1.0001 | 1.0007 |
-| Non-positive Jacobian | 0.14% | 0.07% |
+| Mean Jacobian determinant | 1.0002 | 1.0007 |
+| Non-positive Jacobian | 0.03% | 0.00% |
 
-- **MNIST:** MSE reduction of 29.6% and Dice improvement of +0.1106 (38/38 pairs improved for both).
-- **Quick Draw:** MSE reduction of 22.4% and Dice improvement of +0.0832 (100/100 pairs improved for both).
-- **Hausdorff:** Slight improvement on MNIST (21/38 improved), but slight deterioration on Quick Draw (36/100 improved).
+- **MNIST:** MSE reduction of 26.1% and Dice improvement of +0.1008 (38/38 pairs improved for both).
+- **Quick Draw:** MSE reduction of 20.5% and Dice improvement of +0.0803 (100/100 pairs improved for both).
+- **Hausdorff:** Improvement of 0.42 px on MNIST (28/38 pairs improved), but only 0.12 px on Quick Draw (47/100 pairs improved).
 - **Generalization:** The model improves registration on unseen Quick Draw images, although performance is lower than on MNIST.
 
 ## Visualization
@@ -73,4 +73,4 @@ Figures are saved in `mnist/visualizations/` as `mnist_example_*.png` and `quick
 - Dice and Hausdorff use binary foreground masks (pixels > 0.5), not anatomical labels.
 - MNIST results use the validation split; Quick Draw results use an unseen-domain test set.
 - Results represent a 2-epoch baseline.
-- The model demonstrates partial cross-domain generalization, with lower Dice and slightly worse Hausdorff distance on Quick Draw.
+- The model demonstrates partial cross-domain generalization, with lower Dice and almost no Hausdorff improvement on Quick Draw.

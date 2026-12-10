@@ -28,6 +28,7 @@ class AffinePairDataset(Dataset):
     same image always gives the same pair.
 
     Output tensors: (1, 128, 128) each, values in [0, 1].
+    
     """
 
     def __init__(self, image_paths, seed=42, name="images"):

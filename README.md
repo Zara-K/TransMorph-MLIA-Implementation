@@ -254,20 +254,20 @@ The same MNIST-trained model is evaluated on both the MNIST validation pairs and
 
 ### Results
 
-The local evaluation produced the following results:
+Results from the current two-epoch checkpoint (`mnist/checkpoints/transmorph_epoch_2.pth`):
 
 | Metric | MNIST validation (38 pairs) | Quick Draw (100 pairs) |
 | --- | ---: | ---: |
 | MSE before | 0.054482 | 0.084937 |
-| MSE after | 0.038336 | 0.065908 |
+| MSE after | 0.040270 | 0.067547 |
 | Dice before | 0.559821 | 0.351361 |
-| Dice after | 0.670459 | 0.434555 |
+| Dice after | 0.660597 | 0.431618 |
 | Hausdorff before (px) | 12.389948 | 13.615318 |
-| Hausdorff after (px) | 12.178932 | 13.717785 |
-| Mean Jacobian determinant | 1.0001 | 1.0007 |
-| Non-positive Jacobian pixels | 0.14% | 0.07% |
+| Hausdorff after (px) | 11.968919 | 13.491880 |
+| Mean Jacobian determinant | 1.0002 | 1.0007 |
+| Non-positive Jacobian pixels | 0.03% | 0.00% |
 
-Registration improved Dice on **all 38 MNIST pairs** and **all 100 Quick Draw pairs**. MSE also decreased on both datasets. However, the Quick Draw Dice scores were lower overall, and its average Hausdorff distance became slightly worse after registration.
+Registration improved MSE and Dice on **all 38 MNIST pairs** and **all 100 Quick Draw pairs**. Mean Hausdorff distance also went down on both datasets, but less consistently: it improved for 28 of 38 MNIST pairs and only 47 of 100 Quick Draw pairs. Quick Draw scores were lower overall, and its Hausdorff gain was very small (0.12 px).
 
 This suggests that the model learned registration behavior that transfers somewhat to new kinds of images, but it does not work equally well on every domain or every metric. Both datasets use similar synthetic transformations, so the main difference in this experiment is the image content.
 

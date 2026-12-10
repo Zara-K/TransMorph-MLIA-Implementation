@@ -30,3 +30,4 @@ __pycache__/
 *.pth
 *.pt
 *.ckpt
+mnist/visualize_registration_mine.py
