@@ -9,6 +9,11 @@ For this project, we used TransMorph2D to register images and see how well the m
 
 We used the original authors' TransMorph2D model code and wrote our own scripts for loading the course datasets, training, evaluation, and visualizations.
 
+## For TAs: Running Our Code on Rivanna
+ 
+To reproduce our brain MRI results on Rivanna, follow the step-by-step instructions in **[brain_mri/README.md](brain_mri/README.md#for-tas-reproduce-the-brain-mri-results-on-rivanna)**. The code and the trained final model are already in our team folder at `/standard/mlia/MLIA-TransMorph-2026/`, so you don't need to clone, download data or train anything.
+ 
+
 ## Repository Structure
 
 ```text
@@ -157,9 +162,9 @@ The first script shows one example. The composite script shows four MRI pairs, i
 This shell script uses Rivanna-specific paths and an Apptainer container, so it is **not meant to run directly on a Mac**. Individual experiments can still be run locally by changing the arguments to `brain_mri/train.py`.
 
 ### Rivanna Experiments and Final Model (Sofia Cordovez)
-
+ 
 Sofia ran the MRI experiments and trained the final model on UVA's Rivanna cluster. This included:
-
+ 
 - Setting up training on a Rivanna GPU node (the PyTorch container plus the extra packages TransMorph needs)
 - Updating `train.py` so the loss, learning rate, smoothness weight, number of epochs and run name can be set from the command line, with each run saved to its own checkpoint folder and the training time printed
 - Updating `evaluate.py` to load a specific run or checkpoint, report mean ± standard deviation, and add a row to `results.csv` for every evaluation
