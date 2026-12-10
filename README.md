@@ -181,7 +181,7 @@ py brain_mri/train.py --epochs 50 --lr 1e-3 --smooth 0.1 --loss mse --run_name f
 py brain_mri/evaluate.py --run_name final_50ep --epoch 50
 ```
 
-The `rm: cannot remove '/usr/local/cuda/compat/lib'` messages printed by the container are harmless. On a slice of an NVIDIA RTX PRO 6000 GPU, one epoch takes about 12 seconds, so the final model trains in about 7 minutes.
+The `rm: cannot remove '/usr/local/cuda/compat/lib'` messages printed by the container are harmless. On a slice of an NVIDIA RTX PRO 6000 GPU, one epoch takes about 8 seconds, so the final model trains in about 7 minutes.
 
 The final model is saved at `/standard/mlia/MLIA-TransMorph-2026/brain_mri_final.pth` on Rivanna (readable by the `mlia` group). To evaluate it directly:
 
