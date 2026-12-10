@@ -1,7 +1,32 @@
-
+# Virtual environments
 .venv/
+venv/
+
+# Python cache files
 __pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# macOS files
 .DS_Store
-brain_mri/checkpoints/
-mnist/checkpoints/
-brain_mri/visualization_data
+
+# IDE settings
+.vscode/
+.idea/
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# Temporary files
+*.log
+*.tmp
+
+# Environment variables 
+.env
+.env.*
+
+# Large trained model checkpoints
+*.pth
+*.pt
+*.ckpt
