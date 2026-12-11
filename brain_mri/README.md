@@ -73,7 +73,7 @@ The evaluator loads the pretrained weights, processes all 40 test pairs, prints 
 
 ## 4. Continue with Step 2 above (`cd` into the code folder and `module load`). Everything after that is the same as with JupyterLab.
 
-Note: the `ijob` session ends if your SSH connection drops, for example if the VPN disconnects or your laptop sleeps.
+Note: the ijob session ends if your terminal disconnects
 
 **Expected final results:**
 
