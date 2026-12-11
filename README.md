@@ -47,8 +47,6 @@ python mnist/evaluate.py
 
 This evaluates the MNIST-trained model on MNIST validation pairs and the unseen Quick Draw test set. **Do not run `mnist/train.py` to reproduce pretrained results.** The exact Task B checkpoint path and its accessibility should be verified against `mnist/evaluate.py` on Rivanna before grading.
 
-**Access:** The course staff must have read access to the code, datasets, and both checkpoints through the `mlia` group; confirm this with the head TA. Evaluation can write to `brain_mri/results.csv` and `brain_mri/visualization_data/`, so the running account also needs appropriate output permissions.
-
 ## Repository Structure
 
 ```text
