@@ -16,23 +16,35 @@ The source code, test data, and final checkpoint are stored together in our team
     └── datasets/brain_mri/
 ```
 
-### Final brain MRI model (50 epochs)
+## Evaluating the Pretrained 50-Epoch Model on Rivanna
 
-In a Rivanna GPU session, from the repository root (TransMorph-MLIA-Implementation):
+The final brain MRI model was trained for 50 epochs on UVA Rivanna. Its pretrained checkpoint is stored at:
 
-```bash
-module load apptainer/1.4.5 pytorch/2.13.0
-# First time in your account, if these packages are missing:
-apptainer exec $CONTAINERDIR/pytorch-2.13.0.sif \
-  pip install --user timm ml_collections pytorch-msssim
-
-apptainer run --nv $CONTAINERDIR/pytorch-2.13.0.sif \
-  brain_mri/evaluate.py \
-  --checkpoint /standard/mlia/MLIA-TransMorph-2026/brain_mri_final.pth \
-  --run_name final_50ep --epoch 50
+```text
+/standard/mlia/MLIA-TransMorph-2026/brain_mri_final.pth
 ```
 
-Expected results over **40 test pairs**: Dice **0.8130**, Hausdorff distance **4.0775 px**, and **0.12%** negative-Jacobian pixels. The checkpoint is outside the source-code folder intentionally; `--checkpoint` loads it directly.
+After completing the shared environment setup in the main README, activate the virtual environment from the Rivanna HPC terminal:
+
+```bash
+module load miniforge
+cd /standard/mlia/MLIA-TransMorph-2026/TransMorph-MLIA-Implementation
+source "$HOME/.venv/bin/activate"
+```
+
+Run evaluation:
+
+```bash
+python brain_mri/evaluate.py \
+  --checkpoint /standard/mlia/MLIA-TransMorph-2026/brain_mri_final.pth
+```
+
+The script loads the pretrained weights and evaluates 40 held-out MRI test pairs without retraining.
+
+Expected results:
+- Mean Dice: **0.8130**
+- Mean Hausdorff distance: **4.0775 px**
+- Negative-Jacobian pixels: **0.12%**
 
 ## Dataset and Method
 
@@ -57,7 +69,7 @@ Expected results over **40 test pairs**: Dice **0.8130**, Hausdorff distance **4
 
 The initial local baseline used batch size 4. The final model was trained with MSE similarity loss and smoothness weight 0.1. Other Rivanna experiments explored loss functions, learning rates, smoothness weights, and training durations; see the project report for details.
 
-## Baseline Evaluation and Visualizations
+## Local 2-Epoch Baseline Evaluation and Visualizations
 
 The two visualization scripts currently reference the **2-epoch baseline checkpoint**, not `brain_mri_final.pth`. To reproduce baseline figures, ensure `brain_mri/checkpoints/transmorph_epoch_2.pth` exists at the path expected by those scripts, then run from the repository root:
 

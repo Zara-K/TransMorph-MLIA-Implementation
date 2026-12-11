@@ -20,15 +20,43 @@ Standard TransMorph2D trained for unsupervised registration on MNIST digits, the
 - Training: 2 epochs
 - Device: CUDA, then Apple MPS, then CPU, whichever is available
 
-## Usage
+
+## Running Locally
+
+The MNIST model can be trained and evaluated locally using Python and the dependencies in `requirements.txt`.
+
 From the repository root:
 
 ```bash
-python mnist/dataset.py                  # check the data loads
-python mnist/train.py                    # saves mnist/checkpoints/transmorph_epoch_{1,2}.pth
-python mnist/evaluate.py                 # evaluates MNIST validation and Quick Draw test
-python mnist/visualize_registration.py   # generates 4 visualizations per dataset
+python mnist/dataset.py
+python mnist/train.py
+python mnist/evaluate.py
+python mnist/visualize_registration.py
 ```
+
+Training for 2 epochs saves the pretrained checkpoints under `mnist/checkpoints/`. Evaluation uses the 2-epoch checkpoint to measure performance on MNIST validation and unseen Quick Draw images.
+
+## Evaluating the Pretrained Model on Rivanna
+
+The existing 2-epoch MNIST checkpoint can be evaluated without retraining.
+
+After completing the shared environment setup in the main README, run from the Rivanna HPC terminal:
+
+```bash
+module load miniforge
+cd /standard/mlia/MLIA-TransMorph-2026/TransMorph-MLIA-Implementation
+source "$HOME/.venv/bin/activate"
+```
+
+Then evaluate:
+
+```bash
+python mnist/evaluate.py
+```
+
+The evaluator uses `mnist/checkpoints/transmorph_epoch_2.pth` and evaluates 38 MNIST validation pairs and 100 Quick Draw test pairs.
+
+No training is required if the pretrained checkpoint is already present at the expected path.
 
 ## Results
 Results below are from the current checkpoint, `mnist/checkpoints/transmorph_epoch_2.pth` (2 epochs, trained on CPU).
