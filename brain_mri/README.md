@@ -18,7 +18,7 @@ The source code, test data, and final checkpoint are stored together in our team
 
 ### Final brain MRI model (50 epochs)
 
-Follow the detailed GPU-session, container, dependency, and troubleshooting instructions in **[brain_mri/README.md](brain_mri/README.md)**. In a Rivanna GPU session, from the repository root (:
+Follow the detailed GPU-session, container, dependency, and troubleshooting instructions in **[brain_mri/README.md](brain_mri/README.md)**. In a Rivanna GPU session, from the repository root (TransMorph-MLIA-Implementation):
 
 ```bash
 module load apptainer/1.4.5 pytorch/2.13.0
