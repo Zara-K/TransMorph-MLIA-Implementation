@@ -1,66 +1,52 @@
 # Brain MRI Registration — TransMorph2D
 
 ## Overview
-Implementation of TransMorph2D for unsupervised 2D brain MRI registration. The model learns a deformation field to align a moving MRI image with a fixed reference image.
 
-## For TAs: Reproduce the Brain MRI Results on Rivanna
+Unsupervised 2D brain MRI registration using TransMorph2D (Swin Transformer encoder). The model predicts a dense displacement field to align a moving MRI with a fixed MRI. **The final 50-epoch model is pretrained; no retraining is needed for evaluation.**
 
-The code and the trained final model are already in our team folder on Rivanna. You do **not** need to clone anything, download data or train. Follow these steps in order. Total time is about 5 minutes once you have a GPU.
+## For TAs: Reproduce Final Results on Rivanna
 
-**Where everything is:**
+The source code, test data, and final checkpoint are stored together in our team directory (the checkpoint is outside the repository):
 
 ```text
 /standard/mlia/MLIA-TransMorph-2026/
-├── brain_mri_final.pth              # trained final model (50 epochs, lr 1e-3, smoothness 0.1)
-└── TransMorph-MLIA-Implementation/  # this repository, including the MRI data in datasets/brain_mri/
+├── brain_mri_final.pth
+└── TransMorph-MLIA-Implementation/
+    ├── brain_mri/evaluate.py
+    └── datasets/brain_mri/
 ```
 
-Both are readable by the `mlia` group.
+### 1. Start a GPU session
 
-### Step 1. Open a terminal on a GPU node
+Log into [UVA Open OnDemand](https://ood.hpc.virginia.edu), launch **Interactive Apps → JupyterLab** with allocation `mlia`, partition `GPU-MIG` (or `GPU`), 1 hour, 2 cores, and 16 GB RAM. Open a JupyterLab terminal and confirm GPU access with `nvidia-smi`.
 
-1. Go to [ood.hpc.virginia.edu](https://ood.hpc.virginia.edu) and log in.
-2. Click **Interactive Apps → JupyterLab**.
-3. Fill in: Partition **GPU-MIG** (or **GPU**), Hours **1**, Cores **2**, Memory **16** GB, Allocation **mlia**. Click **Launch**.
-4. When the session card says **Running**, click **Connect to Jupyter**.
-5. In JupyterLab, click **File → New → Terminal**.
-
-To check that you are on a GPU, run `nvidia-smi`. It should print a table with an NVIDIA GPU.
-
-(Alternative from a login-node shell: `ijob -A mlia -p gpu-mig --gres=gpu:1 -c 2 --mem=16G -t 01:00:00`, then continue from Step 2 when the job starts.)
-
-### Step 2. Go to the code folder and load PyTorch
-
-Run these one at a time:
+### 2. Load the project environment
 
 ```bash
 cd /standard/mlia/MLIA-TransMorph-2026/TransMorph-MLIA-Implementation
 module load apptainer/1.4.5 pytorch/2.13.0
 ```
 
-The `module load` line prints "To execute the default application inside the container..." once or twice. That is normal.
-
-### Step 3. Install the two extra packages (first time only)
-
-The Rivanna PyTorch container does not include two packages the TransMorph code needs. Install them into your own account once:
+Install the additional dependencies if they are not already available in your account:
 
 ```bash
 apptainer exec $CONTAINERDIR/pytorch-2.13.0.sif pip install --user timm ml_collections pytorch-msssim
 ```
 
-You only need to do this once per Rivanna account. Please don't use `pip install -r requirements.txt` here, because it pins a different PyTorch version than the container's.
+The repository's `requirements.txt` describes a separate local environment; do **not** install it over this Rivanna PyTorch container without checking compatibility.
 
-### Step 4. Run the evaluation
+### 3. Evaluate the final checkpoint
 
 ```bash
-apptainer run --nv $CONTAINERDIR/pytorch-2.13.0.sif brain_mri/evaluate.py --checkpoint /standard/mlia/MLIA-TransMorph-2026/brain_mri_final.pth --run_name final_50ep --epoch 50
+apptainer run --nv $CONTAINERDIR/pytorch-2.13.0.sif \
+  brain_mri/evaluate.py \
+  --checkpoint /standard/mlia/MLIA-TransMorph-2026/brain_mri_final.pth \
+  --run_name final_50ep --epoch 50
 ```
 
-This takes about a minute on a GPU. The license banner, the `timm` FutureWarning and the `torch.meshgrid` UserWarning at the start are harmless.
+The evaluator loads the pretrained weights, processes all 40 test pairs, prints metrics, writes per-pair files to `brain_mri/visualization_data/`, and **appends** a row to `brain_mri/results.csv`. It does not train or modify the checkpoint. The explicit `--checkpoint` path determines which weights are loaded.
 
-### Step 5. Check the output
-
-The run prints one line per test pair (Pair 01 to Pair 40), then a summary that should match our report (Table 2):
+**Expected final results:**
 
 ```text
 Number of test pairs: 40
@@ -74,101 +60,51 @@ Mean DetJac: 0.9953
 Mean negative Jacobian: 0.12%
 ```
 
-On a CPU the run gives the same numbers (Dice may print as 0.8129 because of tiny floating-point differences) but takes 20 to 40 minutes, so a GPU is recommended. To run on a CPU anyway, leave out `--nv`.
+Small numerical differences may occur across hardware. If a package is missing, rerun the installation command above; if a checkpoint or dataset is inaccessible, check the path and `mlia` group permissions. Access for instructors and TAs must be confirmed.
 
-### Troubleshooting
+## Dataset and Method
 
-| What you see | Fix |
-| --- | --- |
-| `ModuleNotFoundError: No module named 'timm'` (or `ml_collections`) | Run Step 3, then Step 4 again. |
-| `module: pytorch/2.13.0 not found` | Load both modules together, exactly as written in Step 2. |
-| `WARNING: The NVIDIA Driver was not detected` | You are not on a GPU node, or `--nv` is missing. Redo Step 1, and keep `--nv` in Step 4. |
-| `Permission denied` | Make sure your account is in the `mlia` group, then contact our team. |
+- Course-provided data: 1,657 MRI pairs split 90/10 (1,491 train; 166 validation), plus 40 held-out test pairs and anatomical segmentation masks.
+- Original images: `100 × 76`; zero-padded to `128 × 128` for the model and cropped back for evaluation.
+- Channel 0 is treated as moving; channel 1 as fixed. Dice is computed on anatomical labels 1–4, excluding background.
+- Training objective: MSE image similarity + `0.1 ×` gradient smoothness regularization; optimizer: Adam.
+- Metrics: Dice similarity, bidirectional Hausdorff distance (pixels), mean Jacobian determinant, and percentage of negative Jacobian pixels.
 
-**Note:** each evaluation run adds a row to `brain_mri/results.csv` and rewrites the files in `brain_mri/visualization_data/`. This does not change the model or the results.
+## Training Runs and Results
 
-## Dataset
-- 1,657 training image pairs
-- 90/10 training-validation split (1,491/166)
-- 40 held-out registration test pairs with segmentation masks
-- Original dimensions: 100 × 76
-- Model input: 128 × 128 (zero-padded)
+| | Initial local baseline | Final Rivanna model |
+|---|---:|---:|
+| Epochs | 2 | 50 |
+| Learning rate | `1e-4` | `1e-3` |
+| Hardware | Apple Silicon MPS | UVA Rivanna |
+| Mean Dice before → after | 0.6413 → 0.7779 | 0.6413 → **0.8130** |
+| Mean Hausdorff before → after (px) | 4.7487 → 4.2706 | 4.7487 → **4.0775** |
+| Pairs improved (Dice / Hausdorff) | 40/40 · 35/40 | 40/40 · 39/40 |
+| Mean Jacobian determinant | 0.9999 | 0.9953 |
+| Negative Jacobian pixels | ~0.10% | 0.12% |
 
-## Implementation
-- Architecture: TransMorph2D (Swin Transformer-based)
-- Framework: PyTorch
-- Loss: MSE + 0.1 × gradient smoothness
-- Optimizer: Adam, learning rate 1e-4
-- Batch size: 4
-- Training: 2 epochs
-- Hardware: Apple Silicon MPS
+The initial local baseline used batch size 4. The final model was trained with MSE similarity loss and smoothness weight 0.1. Other Rivanna experiments explored loss functions, learning rates, smoothness weights, and training durations; see the project report for details.
 
-## Usage
-From the repository root:
+## Baseline Evaluation and Visualizations
 
-```bash
-python brain_mri/train.py
-python brain_mri/evaluate.py
-python brain_mri/visualize_registration.py
-```
-
-## Results
-Evaluated on 40 held-out registration pairs.
-
-| Metric | Before | After |
-|--------|--------|-------|
-| Mean Dice | 0.6413 | 0.7779 |
-| Mean Hausdorff (px) | 4.7487 | 4.2706 |
-
-- Dice improvement: +0.1367 (40/40 pairs improved)
-- Hausdorff improvement: +0.4781 px (35/40 improved)
-- Mean Jacobian determinant: 0.9999
-- Non-positive Jacobian: approximately 0.10%
-
-## Visualizations
-
-We created two scripts to visualize the MRI registration results:
-
-- `visualize_registration.py` — Shows the registration results for one MRI test pair.
-- `visualize_registration_composite.py` — Shows the results for four MRI test pairs, which we used for the final report.
-
-Both scripts generate five types of figures:
-
-1. **Registration results:** Original moving image, fixed image, warped image, and displacement magnitude.
-2. **Displacement fields:** Predicted displacement vectors, both separately and overlaid on the fixed MRI.
-3. **Deformation fields:** A regular grid transformed using the predicted displacement field, shown separately and overlaid on the moving MRI.
-4. **Jacobian determinant maps:** Visualize local expansion, contraction, and possible folding.
-5. **Segmentation masks:** Original moving mask, fixed ground-truth mask, and warped moving mask.
-
-The scripts use the trained model checkpoint and load the segmentation masks and Jacobian maps saved by `evaluate.py`.
-
-To generate the visualizations, first run evaluation using the same checkpoint:
+The two visualization scripts currently reference the **2-epoch baseline checkpoint**, not `brain_mri_final.pth`. To reproduce baseline figures, ensure `brain_mri/checkpoints/transmorph_epoch_2.pth` exists at the path expected by those scripts, then run from the repository root:
 
 ```bash
 python brain_mri/evaluate.py --checkpoint brain_mri/checkpoints/transmorph_epoch_2.pth
-```
-
-Then run:
-
-```bash
 python brain_mri/visualize_registration.py
 python brain_mri/visualize_registration_composite.py
 ```
 
-The current scripts display the figures using Matplotlib rather than automatically saving them.
+These scripts display single-pair and four-pair registration images, displacement/deformation fields, Jacobian maps, and segmentation masks. **Do not label these baseline visualizations as final-model outputs.** To visualize the final model, the visualization scripts' checkpoint paths must first be updated to use the 50-epoch weights.
 
 ## Files
 
-- `dataset.py` — MRI preprocessing and dataset loading
-- `train.py` — Model training and checkpointing
-- `evaluate.py` — Dice, Hausdorff, and Jacobian evaluation
-- `visualize_registration.py` — Registration visualizations for one test pair
-- `visualize_registration_composite.py` — Composite visualizations for four test pairs
-- `visualization_data/` — Saved Jacobian maps and segmentation masks from evaluation
-- `checkpoints/` — Saved trained model weights
-- `results.csv` — Evaluation results
+- `dataset.py` — data loading and preprocessing
+- `train.py` — training and checkpoint saving
+- `evaluate.py` — pretrained evaluation and metrics
+- `visualize_registration.py` / `visualize_registration_composite.py` — registration figures
+- `run_experiments.sh` — Rivanna experiment automation
+- `results.csv` — evaluation summaries (new runs append rows)
+- `visualization_data/` — per-pair evaluation outputs
 
-## Notes
-- Dataset channels are provisionally treated as moving (0) and fixed (1).
-- Dice is calculated using anatomical segmentation labels 1–4.
-- Results reflect a preliminary 2-epoch baseline.
+For Task B (MNIST → Google Quick, Draw!), see `mnist/README.md`.
