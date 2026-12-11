@@ -16,7 +16,7 @@ The source code, test data, and final checkpoint are stored together in our team
     └── datasets/brain_mri/
 ```
 
-### 1. Start a GPU session
+### Option A) 1. Start a GPU session
 
 Log into [UVA Open OnDemand](https://ood.hpc.virginia.edu), launch **Interactive Apps → JupyterLab** with allocation `mlia`, partition `GPU-MIG` (or `GPU`), 1 hour, 2 cores, and 16 GB RAM. Open a JupyterLab terminal and confirm GPU access with `nvidia-smi`.
 
@@ -45,6 +45,35 @@ apptainer run --nv $CONTAINERDIR/pytorch-2.13.0.sif \
 ```
 
 The evaluator loads the pretrained weights, processes all 40 test pairs, prints metrics, writes per-pair files to `brain_mri/visualization_data/`, and **appends** a row to `brain_mri/results.csv`. It does not train or modify the checkpoint. The explicit `--checkpoint` path determines which weights are loaded.
+
+
+## Option B) from a terminal
+## 1. Open a terminal on Rivanna, using either of these:
+   - **In your browser:** go to [ood.hpc.virginia.edu](https://ood.hpc.virginia.edu), then **Clusters → Rivanna Shell Access**.
+   - **From your computer** (Terminal on Mac/Linux, PowerShell on Windows; connect to the UVA VPN first if off campus):
+
+     ```bash
+     ssh computingid@login.hpc.virginia.edu
+     ```
+## 2. Request a GPU node:
+
+   ```bash
+   ijob -A mlia -p gpu-mig --gres=gpu:1 -c 2 --mem=16G -t 01:00:00
+   ```
+
+   Wait until it prints `salloc: Granted job allocation ...`. If it says `queued and waiting for resources`, leave it running. GPUs can take a few minutes to free up.
+
+## 3. Check that you are on a GPU:
+
+   ```bash
+   nvidia-smi
+   ```
+
+   It should print a table with an NVIDIA GPU.
+
+## 4. Continue with Step 2 above (`cd` into the code folder and `module load`). Everything after that is the same as with JupyterLab.
+
+Note: the `ijob` session ends if your SSH connection drops, for example if the VPN disconnects or your laptop sleeps.
 
 **Expected final results:**
 
