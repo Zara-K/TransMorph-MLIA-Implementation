@@ -45,7 +45,7 @@ The **MNIST-trained 2-epoch checkpoint is stored on Rivanna** and is not include
 python mnist/evaluate.py
 ```
 
-This evaluates the MNIST-trained model on MNIST validation pairs and the unseen Quick Draw test set. **Do not run `mnist/train.py` to reproduce pretrained results.** The exact Task B checkpoint path and its accessibility should be verified against `mnist/evaluate.py` on Rivanna before grading.
+This evaluates the MNIST-trained model on MNIST validation pairs and the unseen Quick Draw test set. **Do not run `mnist/train.py` to reproduce pretrained results.** 
 
 ## Repository Structure
 
